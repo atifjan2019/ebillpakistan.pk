@@ -2,6 +2,7 @@ import { getAllPosts } from "../../../lib/posts";
 import { authorFor } from "../../../lib/authors";
 import { SITE_URL, buildMeta } from "../../../lib/seo";
 import { BylineCompact } from "../../Byline";
+import SponsorSlot from "../../SponsorSlot";
 
 // Static + revalidated on demand: /api/posts calls revalidatePath("/blog")
 // when a new post is published, so the index picks it up without a redeploy.
@@ -55,7 +56,9 @@ export default async function BlogIndex() {
         </p>
 
         <div className="blog-list">
-          {posts.map((a) => (
+          {posts.map((a, i) => [
+            // B3: one sponsor card per list, always third, never two in a row.
+            i === 2 && <SponsorSlot key="sponsor-b3" id="B3" as="article" />,
             // An <article> rather than a wrapping <a>: the card carries two real
             // links (the guide and its author), which cannot legally nest inside
             // a single anchor.
@@ -69,8 +72,8 @@ export default async function BlogIndex() {
               />
               <p lang={a.lang} dir={a.dir}>{a.metaDescription}</p>
               <a className="blog-more" href={`/blog/${a.slug}`}>Read guide →</a>
-            </article>
-          ))}
+            </article>,
+          ])}
         </div>
       </div>
     </section>

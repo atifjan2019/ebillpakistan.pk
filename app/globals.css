@@ -1315,3 +1315,36 @@ a.byline-name:hover { color: var(--brand); }
   .nav-more-panel { position: static; transform: none; min-width: 0; border: 0; box-shadow: none; border-radius: 0; padding: 0 0 8px 12px; grid-template-columns: 1fr; gap: 0; }
   .nav-more-panel a { border-bottom: 0; padding: 9px 0; }
 }
+
+/* ===== sponsor slots (lib/sponsors.js) =====
+   The banner frame keeps the creative's exact size before the image loads, so
+   nothing below it moves. 24px clear of forms and buttons on every side. */
+.sponsor { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 24px auto; width: 100%; }
+.sponsor-label { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--muted); }
+.sponsor-frame { display: block; width: min(100%, var(--mw)); aspect-ratio: var(--mr); overflow: hidden; border-radius: 10px; background: #eef4ef; }
+.sponsor-frame picture, .sponsor-frame img { display: block; width: 100%; height: 100%; }
+.sponsor-frame img { object-fit: cover; }
+@media (min-width: 768px) {
+  .sponsor-frame { width: min(100%, var(--dw, var(--mw))); aspect-ratio: var(--dr, var(--mr)); }
+}
+.sponsor-native { align-items: stretch; max-width: 760px; }
+.sponsor-native-card { display: flex; gap: 14px; align-items: center; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-sm); color: var(--body); }
+.sponsor-native-img { flex: none; width: 112px; height: 84px; object-fit: cover; border-radius: 10px; background: #eef4ef; }
+.sponsor-native-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 14px; line-height: 1.5; }
+.sponsor-native-body b { color: var(--ink); font-size: 15.5px; line-height: 1.35; }
+.sponsor-native-cta { font-weight: 700; color: var(--brand-700); font-size: 13.5px; }
+.sponsor-native .sponsor-label { align-self: flex-start; }
+.sponsor-house { max-width: 760px; }
+.sponsor-house-card { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 14px 16px; border: 1px dashed #b9d3c2; border-radius: var(--r); background: rgba(255,255,255,.6); text-align: center; font-size: 13.5px; line-height: 1.5; color: var(--body); }
+.sponsor-house-card b { color: var(--ink); font-size: 14.5px; }
+.sponsor-house-go { font-weight: 700; color: var(--brand-700); font-size: 13px; }
+.sponsor-house-card:hover { border-color: var(--brand); }
+/* in an article column the slot sits left-aligned with the text */
+.prose .sponsor, .post-inner .sponsor { margin: 28px 0; }
+/* blog index: the slot is a card in the grid, same shape as a post card */
+.blog-list .sponsor { margin: 0; max-width: none; height: 100%; }
+.blog-list .sponsor-native-card, .blog-list .sponsor-house-card { height: 100%; }
+.blog-list .sponsor-native-card { flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; }
+.blog-list .sponsor-native-img { width: 100%; height: 150px; border-radius: 0; }
+.blog-list .sponsor-native-body { padding: 0 18px 18px; }
+.blog-list .sponsor-house-card { justify-content: center; padding: 22px; }

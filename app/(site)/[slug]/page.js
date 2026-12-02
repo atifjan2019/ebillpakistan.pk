@@ -15,6 +15,7 @@ import ContentSection from "../../ContentSection";
 import TariffTable from "../../TariffTable";
 import Districts from "../../Districts";
 import ThisMonthBox from "../../ThisMonthBox";
+import SponsorSlot from "../../SponsorSlot";
 import { adjustmentPerUnit } from "../../../lib/adjustments";
 import { getAdjustmentOverrides } from "../../../lib/adjustmentOverrides";
 
@@ -129,6 +130,7 @@ export default async function CompanyPage({ params }) {
             </p>
             <CheckBillLoader />
           </form>
+          <SponsorSlot id="C1" page={code} />
         </div>
       </section>
 
@@ -188,6 +190,7 @@ export default async function CompanyPage({ params }) {
           </div>
 
           {code !== "ajk" && <ThisMonthBox adj={adj} abbr={abbr} />}
+          <SponsorSlot id="C2" page={code} />
 
           <Districts abbr={abbr} cities={c.cities} region={c.region} color={color} />
 

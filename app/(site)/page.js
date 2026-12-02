@@ -2,6 +2,7 @@ import LookupState from "../LookupState";
 import RefInput from "../RefInput";
 import CheckBillLoader from "../CheckBillLoader";
 import QuickCheck from "../QuickCheck";
+import SponsorSlot from "../SponsorSlot";
 import { DISCOS, ANY_REF_PATTERN, REF_LENGTH_TEXT } from "../../lib/discos";
 import { UTILITIES, KIND_LABEL, utilitySlug } from "../../lib/utilities";
 import { SITE_URL, HOME_URL, OG_IMAGE, TWITTER_SITE, SOCIAL } from "../../lib/seo";
@@ -192,6 +193,7 @@ export default async function Home() {
             <span className="pill">{I.lock} Private &amp; secure</span>
             <span className="pill">{I.grid} 12 companies</span>
           </div>
+          <SponsorSlot id="H1" />
         </div>
       </section>
 
@@ -215,6 +217,8 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      <div className="container"><SponsorSlot id="H2" /></div>
 
       {/* gas and phone */}
       <section className="section" id="gas">

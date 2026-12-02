@@ -8,6 +8,7 @@ import TariffTable from "../../../TariffTable";
 import BillImage from "../../../BillImage";
 import { Byline } from "../../../Byline";
 import { companyLinksFor, toolLinksFor } from "../../../../lib/related";
+import SponsorSlot from "../../../SponsorSlot";
 
 // dynamicParams + force-static: slugs published via /api/posts after the build
 // are rendered on first request and cached (the API revalidates their path).
@@ -18,6 +19,7 @@ export const dynamic = "force-static";
 // node can't live inside an HTML string):
 //   <!-- tariff:KEY -->     -> <TariffTable> for that dataset
 //   <!-- billimage:CODE --> -> <BillImage> for that company (or nothing)
+//   <!-- slot:ID -->        -> <SponsorSlot> (added by withSponsorSlot, not by authors)
 // Legacy `<!-- sponsored -->` sentinels left in older posts are matched and
 // dropped so they render nothing.
 function renderBody(html) {
@@ -25,7 +27,7 @@ function renderBody(html) {
   const src = html.replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, "</table></div>");
 
   const parts = [];
-  const re = /<!--\s*(?:tariff:(\w+)|billimage:(\w+)|sponsored(?::\S+)?)\s*-->/g;
+  const re = /<!--\s*(?:tariff:(\w+)|billimage:(\w+)|slot:(B1)|sponsored(?::\S+)?)\s*-->/g;
   let last = 0, m, i = 0;
   while ((m = re.exec(src))) {
     const before = src.slice(last, m.index);
@@ -35,12 +37,28 @@ function renderBody(html) {
       if (data) parts.push(<TariffTable key={`t${i}`} data={data} compact />);
     }
     if (m[2]) parts.push(<BillImage key={`b${i}`} code={m[2]} />);
+    if (m[3]) parts.push(<SponsorSlot key={`s${i}`} id={m[3]} />);
     last = m.index + m[0].length;
     i++;
   }
   const rest = src.slice(last);
   if (rest.trim()) parts.push(<div key={`h${i}`} dangerouslySetInnerHTML={{ __html: rest }} />);
   return parts;
+}
+
+// B1 sits after the intro and the first section: just before the second <h2>.
+// A short post with fewer headings gets it after its third paragraph instead,
+// and one shorter than that gets no B1 at all.
+function withSponsorSlot(html) {
+  const src = String(html || "");
+  const h2 = [...src.matchAll(/<h2[\s>]/g)];
+  if (h2.length >= 2) return src.slice(0, h2[1].index) + "<!-- slot:B1 -->" + src.slice(h2[1].index);
+  const p = [...src.matchAll(/<\/p>/g)];
+  if (p.length >= 4) {
+    const at = p[2].index + 4;
+    return src.slice(0, at) + "<!-- slot:B1 -->" + src.slice(at);
+  }
+  return src;
 }
 
 // Reading time comes from the rendered HTML with the tags stripped.
@@ -146,7 +164,7 @@ export default async function ArticlePage({ params }) {
         <h1 lang={a.lang} dir={a.dir}>{a.h1}</h1>
         <Byline author={author} publishedDate={a.publishedDate} lastUpdated={a.lastUpdated} words={wordCount(a.content)} />
 
-        <article className="prose" lang={a.lang} dir={a.dir}>{renderBody(a.content)}</article>
+        <article className="prose" lang={a.lang} dir={a.dir}>{renderBody(withSponsorSlot(a.content))}</article>
 
         {a.faqs?.length > 0 && (
           <div className="faq" style={{ marginTop: 32 }}>
@@ -160,6 +178,7 @@ export default async function ArticlePage({ params }) {
           </div>
         )}
 
+        <SponsorSlot id="B2" />
         {(companies.length > 0 || tools.length > 0) && (
           <div className="post-related">
             {companies.length > 0 && (
