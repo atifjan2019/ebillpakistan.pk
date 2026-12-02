@@ -12,8 +12,10 @@ import {
   loadSponsorData, saveBooking, removeBooking, saveSponsorSettings, storeImage, deleteImagesIfUnused, newBookingId,
 } from "../../../lib/sponsorStore";
 
-const back = (kind, text, hash) =>
-  redirect(`/admin?tab=sponsors&${kind}=${encodeURIComponent(text)}${hash ? `#${hash}` : ""}`);
+// Back to the Sponsors tab with a message. `view` is extra query text (the
+// form to reopen after an error), `hash` an element to scroll to.
+const back = (kind, text, { view = "", hash = "" } = {}) =>
+  redirect(`/admin?tab=sponsors${view}&${kind}=${encodeURIComponent(text)}${hash ? `#${hash}` : ""}`);
 
 // Rebuild the pages that show these slots, so a change is live within a
 // minute instead of at the next hourly refresh.
@@ -33,19 +35,20 @@ async function refreshPages(slots) {
 
 const text = (formData, k, max) => String(formData.get(k) || "").replace(/\s+/g, " ").trim().slice(0, max);
 const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
-const anchor = (b) => (b?.id ? `b-${b.id}` : null);
+const anchor = (b) => (b?.id ? `b-${b.id}` : "");
 
 export async function saveSponsor(formData) {
   if (!(await isAuthed())) redirect("/admin");
   const { bookings } = await loadSponsorData();
   const bookingId = String(formData.get("bookingId") || "");
   const existing = bookingId ? bookings.find((b) => b.id === bookingId) : null;
-  if (bookingId && !existing) back("err", "That booking no longer exists.");
+  if (bookingId && !existing) back("err", "That advertiser no longer exists.");
   const slot = existing ? existing.slot : String(formData.get("slot") || "");
   const def = SLOTS[slot];
-  if (!def) back("err", "Unknown slot.");
-  const where = existing ? anchor(existing) : `slot-${slot}`;
-  const fail = (m) => back("err", `${slot}: ${m}`, where);
+  if (!def) back("err", "Pick where the banner should show.", { view: "&v=new" });
+  // An error reopens the same form.
+  const view = existing ? `&v=edit&id=${existing.id}` : `&v=new&slot=${slot}`;
+  const fail = (m) => back("err", `Not saved: ${m}`, { view });
 
   const advertiser = text(formData, "advertiser", 60);
   if (!advertiser) fail("enter the advertiser's name.");
@@ -78,7 +81,7 @@ export async function saveSponsor(formData) {
   const price = priceRaw ? Math.min(Number(priceRaw), 1e9) : null;
 
   const headline = text(formData, "headline", 80);
-  if (def.kind === "native" && !headline) fail("a native card needs a headline.");
+  if (def.kind === "native" && !headline) fail("a card needs a headline.");
 
   const image = await storeImage(formData.get("image"));
   if (image.error) fail(image.error);
@@ -136,7 +139,7 @@ export async function saveSponsor(formData) {
   await discard(...[existing?.image, existing?.imageDesktop]
     .filter((img) => img?.id && img.id !== booking.image?.id && img.id !== booking.imageDesktop?.id));
   await refreshPages([slot]);
-  back("msg", `${slot}: ${advertiser} ${existing ? "updated" : "added"}.${booking.enabled ? "" : " It is switched off, so it is not showing."}`, anchor(booking));
+  back("msg", `${advertiser} ${existing ? "saved" : "added"}.${booking.enabled ? "" : " It is paused, so it is not showing."}`, { hash: anchor(booking) });
 }
 
 export async function deleteSponsor(formData) {
@@ -144,15 +147,32 @@ export async function deleteSponsor(formData) {
   const id = String(formData.get("bookingId") || "");
   const { bookings } = await loadSponsorData();
   const existing = bookings.find((b) => b.id === id);
-  if (!existing) back("err", "That booking no longer exists.");
+  if (!existing) back("err", "That advertiser no longer exists.");
   try {
     await removeBooking(id);
     await deleteImagesIfUnused([existing.image?.id, existing.imageDesktop?.id]);
   } catch {
-    back("err", `${existing.slot}: could not remove. Try again.`, anchor(existing));
+    back("err", `Could not remove ${existing.advertiser || "it"}. Try again.`, { hash: anchor(existing) });
   }
   await refreshPages([existing.slot]);
-  back("msg", `${existing.slot}: ${existing.advertiser || "booking"} removed.`, `slot-${existing.slot}`);
+  back("msg", `${existing.advertiser || "Advertiser"} removed.`);
+}
+
+// Pause or restart a booking from the list without opening its form.
+export async function toggleSponsor(formData) {
+  if (!(await isAuthed())) redirect("/admin");
+  const id = String(formData.get("bookingId") || "");
+  const { bookings } = await loadSponsorData();
+  const existing = bookings.find((b) => b.id === id);
+  if (!existing) back("err", "That advertiser no longer exists.");
+  const enabled = !existing.enabled;
+  try {
+    await saveBooking({ ...existing, enabled, updatedAt: new Date().toISOString() });
+  } catch {
+    back("err", `Could not update ${existing.advertiser}. Try again.`, { hash: anchor(existing) });
+  }
+  await refreshPages([existing.slot]);
+  back("msg", enabled ? `${existing.advertiser} is switched on again.` : `${existing.advertiser} is paused and no longer showing.`, { hash: anchor(existing) });
 }
 
 export async function saveSponsorOptions(formData) {

@@ -278,7 +278,9 @@ export default async function AdminPage({ searchParams }) {
       counts = {};
       pages = [];
     }
-    sponsors = { data, counts, rank: { rk, by, months, pages, titles } };
+    // Screens: ?v=new[&slot=H1] | ?v=edit&id=<booking> | ?v=reports, else the list.
+    const view = { v: String(sp?.v || ""), slot: String(sp?.slot || ""), id: String(sp?.id || "") };
+    sponsors = { data, counts, rank: { rk, by, months, pages, titles }, view };
   }
   const editing = editingDraft ? { ...editingDraft, fromDraft: editingDraft.slug } : editingPost;
   return <Dashboard tab={tab} stats={stats} posts={posts} page={page} msg={sp?.msg} err={sp?.err} editing={editing} drafts={drafts} agent={agent} runLog={runLog} settings={settings} messages={messages} reminders={reminders} sponsors={sponsors} />;
@@ -348,7 +350,7 @@ const TAB_TITLES = {
   days: ["Last 14 days", "Daily bill-check volume"],
   recent: ["Recent checks", "The latest individual bill lookups"],
   posts: ["Blog posts", "Everything published on /blog"],
-  sponsors: ["Sponsors", "Advertisers in the seven banner slots, with views and clicks"],
+  sponsors: ["Sponsors", "Sell banner space on the site and see how each advertiser is doing"],
   messages: ["Messages", "Everything sent through the contact form, newest first"],
   settings: ["Settings", "Email alerts, and this month's bill adjustments"],
 };
@@ -447,7 +449,7 @@ function Dashboard({ tab, stats, posts, page, msg, err, editing, drafts, agent, 
             )}
             {tab === "posts" && <PostsTab posts={posts} page={page} msg={msg} err={err} editing={editing} drafts={drafts} agent={agent} runLog={runLog} />}
             {tab === "settings" && <SettingsTab settings={settings} msg={msg} err={err} reminders={reminders} />}
-            {tab === "sponsors" && <SponsorsTab data={sponsors.data} counts={sponsors.counts} rank={sponsors.rank} msg={msg} err={err} />}
+            {tab === "sponsors" && <SponsorsTab data={sponsors.data} counts={sponsors.counts} rank={sponsors.rank} view={sponsors.view} msg={msg} err={err} />}
             {tab === "messages" && <MessagesTab messages={messages || []} />}
           </div>
         </div>
