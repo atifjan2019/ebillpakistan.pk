@@ -7,6 +7,9 @@ import SponsorSlot from "../../SponsorSlot";
 // Static + revalidated on demand: /api/posts calls revalidatePath("/blog")
 // when a new post is published, so the index picks it up without a redeploy.
 export const dynamic = "force-static";
+// Sponsor bookings (admin Sponsors tab) start and end by date, so the page is
+// rebuilt hourly as well as straight after a change in the admin.
+export const revalidate = 3600;
 
 const BLOG_TITLE = "Electricity Bill Help & Guides | eBill Pakistan";
 const BLOG_DESC =

@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -17,6 +16,9 @@ import { ADJ_KEYS } from "../../../lib/adjustmentOverrides";
 import { MONTHLY_FCA, qtaHistory } from "../../../lib/adjustments";
 import { reminderStats } from "../../../lib/push";
 import RecentChecks from "./RecentChecks";
+import SponsorsTab from "./SponsorsTab";
+import { PASSCODE, COOKIE, sessionToken, isAuthed } from "./auth";
+import { loadSponsorData, bookingCounts, pageCounts, rankMonths } from "../../../lib/sponsorStore";
 
 export const dynamic = "force-dynamic";
 // "Write a post now" runs the content agent in the background of this route,
@@ -28,17 +30,6 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-// Passcode lives in an env var; the literal is only a local-dev fallback.
-// SET ADMIN_PASSCODE in production so the code is not relied on from the repo.
-const PASSCODE = process.env.ADMIN_PASSCODE || "524862";
-const COOKIE = "ebp_admin";
-const sessionToken = () =>
-  crypto.createHash("sha256").update(`ebp-admin:${PASSCODE}`).digest("hex");
-
-async function isAuthed() {
-  const c = await cookies();
-  return c.get(COOKIE)?.value === sessionToken();
-}
 
 async function login(formData) {
   "use server";
@@ -243,7 +234,7 @@ async function runAgent() {
   redirect(`/admin?tab=posts&msg=${encodeURIComponent("Writing a post now. Research and writing take two to five minutes; refresh this page to see it appear under drafts.")}`);
 }
 
-const TABS = ["overview", "companies", "cities", "days", "recent", "posts", "messages", "settings"];
+const TABS = ["overview", "companies", "cities", "days", "recent", "posts", "sponsors", "messages", "settings"];
 
 export default async function AdminPage({ searchParams }) {
   const sp = await searchParams;
@@ -256,7 +247,7 @@ export default async function AdminPage({ searchParams }) {
   const editSlug = tab === "posts" ? String(sp?.edit || "") : "";
   const draftSlug = tab === "posts" ? String(sp?.draft || "") : "";
   const [stats, posts, editingPost, editingDraft, drafts, agent, runLog, settings, messages] = await Promise.all([
-    tab === "posts" || tab === "settings" || tab === "messages" ? null : pruneEvents().then(getStats),
+    tab === "posts" || tab === "settings" || tab === "messages" || tab === "sponsors" ? null : pruneEvents().then(getStats),
     tab === "posts" ? getAllPosts() : null,
     editSlug ? getPost(editSlug) : null,
     draftSlug ? getDraft(draftSlug) : null,
@@ -267,8 +258,30 @@ export default async function AdminPage({ searchParams }) {
     tab === "messages" ? getContactMessages(100) : null,
   ]);
   const reminders = tab === "settings" ? await reminderStats() : null;
+  let sponsors = null;
+  if (tab === "sponsors") {
+    const data = await loadSponsorData();
+    // Rankings: ?rk=month|last|all, ?by=views|clicks
+    const rk = ["month", "last", "all"].includes(sp?.rk) ? sp.rk : "month";
+    const by = sp?.by === "clicks" ? "clicks" : "views";
+    const months = rankMonths();
+    let counts = {};
+    let pages = [];
+    let titles = {};
+    try {
+      [counts, pages, titles] = await Promise.all([
+        bookingCounts(data.bookings.map((b) => b.id)),
+        pageCounts(rk === "all" ? "all" : months[rk]),
+        getAllPosts().then((ps) => Object.fromEntries(ps.map((x) => [`/blog/${x.slug}`, x.title]))).catch(() => ({})),
+      ]);
+    } catch {
+      counts = {};
+      pages = [];
+    }
+    sponsors = { data, counts, rank: { rk, by, months, pages, titles } };
+  }
   const editing = editingDraft ? { ...editingDraft, fromDraft: editingDraft.slug } : editingPost;
-  return <Dashboard tab={tab} stats={stats} posts={posts} page={page} msg={sp?.msg} err={sp?.err} editing={editing} drafts={drafts} agent={agent} runLog={runLog} settings={settings} messages={messages} reminders={reminders} />;
+  return <Dashboard tab={tab} stats={stats} posts={posts} page={page} msg={sp?.msg} err={sp?.err} editing={editing} drafts={drafts} agent={agent} runLog={runLog} settings={settings} messages={messages} reminders={reminders} sponsors={sponsors} />;
 }
 
 /* ---------------- login ---------------- */
@@ -312,6 +325,7 @@ const ICONS = {
   posts: <Ic><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z" /><path d="M14 3v4h4M9.5 12h5M9.5 16h5" /></Ic>,
   messages: <Ic><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" /><path d="M3.5 6.5 12 13l8.5-6.5" /></Ic>,
   settings: <Ic><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></Ic>,
+  sponsors: <Ic><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M7 10h6M7 14h4" /><path d="M16 10.5v3" /></Ic>,
   external: <Ic><path d="M14 5h5v5M19 5l-8 8" /><path d="M19 14v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" /></Ic>,
 };
 
@@ -322,6 +336,7 @@ const NAV = [
   ["days", "Last 14 days"],
   ["recent", "Recent checks"],
   ["posts", "Blog posts"],
+  ["sponsors", "Sponsors"],
   ["messages", "Messages"],
   ["settings", "Settings"],
 ];
@@ -333,6 +348,7 @@ const TAB_TITLES = {
   days: ["Last 14 days", "Daily bill-check volume"],
   recent: ["Recent checks", "The latest individual bill lookups"],
   posts: ["Blog posts", "Everything published on /blog"],
+  sponsors: ["Sponsors", "Advertisers in the seven banner slots, with views and clicks"],
   messages: ["Messages", "Everything sent through the contact form, newest first"],
   settings: ["Settings", "Email alerts, and this month's bill adjustments"],
 };
@@ -363,7 +379,7 @@ function Bars({ rows, total, limit = 8 }) {
   );
 }
 
-function Dashboard({ tab, stats, posts, page, msg, err, editing, drafts, agent, runLog, settings, messages, reminders }) {
+function Dashboard({ tab, stats, posts, page, msg, err, editing, drafts, agent, runLog, settings, messages, reminders, sponsors }) {
   const configured = stats ? stats.configured : true;
   const [title, subtitle] = TAB_TITLES[tab];
 
@@ -431,6 +447,7 @@ function Dashboard({ tab, stats, posts, page, msg, err, editing, drafts, agent, 
             )}
             {tab === "posts" && <PostsTab posts={posts} page={page} msg={msg} err={err} editing={editing} drafts={drafts} agent={agent} runLog={runLog} />}
             {tab === "settings" && <SettingsTab settings={settings} msg={msg} err={err} reminders={reminders} />}
+            {tab === "sponsors" && <SponsorsTab data={sponsors.data} counts={sponsors.counts} rank={sponsors.rank} msg={msg} err={err} />}
             {tab === "messages" && <MessagesTab messages={messages || []} />}
           </div>
         </div>

@@ -14,6 +14,9 @@ import SponsorSlot from "../../../SponsorSlot";
 // are rendered on first request and cached (the API revalidates their path).
 export const dynamicParams = true;
 export const dynamic = "force-static";
+// Sponsor bookings (admin Sponsors tab) start and end by date, so the page is
+// rebuilt hourly as well as straight after a change in the admin.
+export const revalidate = 3600;
 
 // Render an article's HTML, swapping inline sentinels for React components (a real
 // node can't live inside an HTML string):

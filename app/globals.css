@@ -1320,6 +1320,8 @@ a.byline-name:hover { color: var(--brand); }
    The banner frame keeps the creative's exact size before the image loads, so
    nothing below it moves. 24px clear of forms and buttons on every side. */
 .sponsor { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 24px auto; width: 100%; }
+.sponsor [hidden] { display: none !important; }
+.sponsor-cand { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .sponsor-label { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--muted); }
 .sponsor-frame { display: block; width: min(100%, var(--mw)); aspect-ratio: var(--mr); overflow: hidden; border-radius: 10px; background: #eef4ef; }
 .sponsor-frame picture, .sponsor-frame img { display: block; width: 100%; height: 100%; }
@@ -1343,8 +1345,38 @@ a.byline-name:hover { color: var(--brand); }
 .prose .sponsor, .post-inner .sponsor { margin: 28px 0; }
 /* blog index: the slot is a card in the grid, same shape as a post card */
 .blog-list .sponsor { margin: 0; max-width: none; height: 100%; }
-.blog-list .sponsor-native-card, .blog-list .sponsor-house-card { height: 100%; }
+.blog-list .sponsor-cand { height: 100%; }
+.blog-list .sponsor-native-card, .blog-list .sponsor-house-card { flex: 1 1 auto; height: 100%; }
 .blog-list .sponsor-native-card { flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; }
 .blog-list .sponsor-native-img { width: 100%; height: 150px; border-radius: 0; }
 .blog-list .sponsor-native-body { padding: 0 18px 18px; }
 .blog-list .sponsor-house-card { justify-content: center; padding: 22px; }
+
+/* admin: Sponsors tab */
+.adm-sp-previews { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0 6px; }
+.adm-sp-previews figure { margin: 0; display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
+.adm-sp-previews img { display: block; max-width: min(100%, 360px); max-height: 180px; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #f4f7f5; }
+.adm-sp-previews figcaption { font-size: 12px; color: var(--muted); }
+.adm-sp-only { border: 0; padding: 0; margin: 0; min-width: 0; }
+.adm-sp-only legend { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 6px; padding: 0; }
+.adm-sp-only legend em { font-style: normal; font-weight: 500; color: var(--muted); margin-left: 6px; }
+.adm-sp-remove { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.adm-form input[type="file"] { padding: 8px; }
+.adm-sp-booking { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 12px; background: #fbfdfc; }
+.adm-sp-booking > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; list-style: none; }
+.adm-sp-booking > summary::-webkit-details-marker { display: none; }
+.adm-sp-booking > summary b { color: var(--ink); }
+.adm-sp-booking[open] > summary { margin-bottom: 12px; }
+.adm-sp-add { border-style: dashed; background: transparent; }
+.adm-sp-add > summary b { color: var(--brand-700); }
+.adm-sp-booking:target { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-50); }
+.adm-sp-stats { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; align-self: center; }
+.adm-sp-stats dt { font-weight: 700; color: var(--ink); }
+.adm-sp-stats dd { margin: 0; color: var(--body); }
+.adm-sp-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 0 14px; }
+.adm-sp-tabs a { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--body); background: #fff; }
+.adm-sp-tabs a.active { background: var(--brand-50); border-color: color-mix(in srgb, var(--brand) 35%, transparent); color: var(--brand-700); }
+.adm-sp-sep { width: 1px; height: 20px; background: var(--line); margin: 0 6px; }
+.adm-sp-h3 { font-size: 14px; margin: 0 0 8px; color: var(--ink); }
+.adm-sp-rank { min-width: 0; }
+.adm-sp-rank td:nth-child(2) { white-space: normal; max-width: 320px; }

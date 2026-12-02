@@ -8,6 +8,8 @@ import { UTILITIES, KIND_LABEL, utilitySlug } from "../../lib/utilities";
 import { SITE_URL, HOME_URL, OG_IMAGE, TWITTER_SITE, SOCIAL } from "../../lib/seo";
 import { BUSINESS } from "../../lib/contact";
 
+export const revalidate = 3600;
+
 export const HOME_UPDATED = "2026-11-23";
 
 const HOME_TITLE = "eBill Pakistan | Check Your Electricity Bill Online";
