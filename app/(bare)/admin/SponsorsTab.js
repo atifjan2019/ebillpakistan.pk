@@ -304,7 +304,7 @@ function BookingForm({ slot, def, b, today }) {
           <>
             <ImagePicker name="image" max={MAX_IMAGE_BYTES} required={!b?.image?.id} current={imageUrl(b?.image)}
               want={def.mobile} label={`Phone banner, ${size(def.mobile)}`}
-              hint={`Send ${size(def.mobile)}, or ${def.mobile[0] * 2} × ${def.mobile[1] * 2} for sharper phones. Under 80 KB.`} />
+              hint={`Send ${size(def.mobile)}, or ${def.mobile[0] * 2} × ${def.mobile[1] * 2} for sharper phones. Under ${MAX_IMAGE_BYTES / 1024} KB.`} />
             <ImagePicker name="imageDesktop" max={MAX_IMAGE_BYTES} current={imageUrl(b?.imageDesktop)}
               want={def.desktop} label={`Computer banner, ${size(def.desktop)} (optional)`}
               hint="Without it, computers show the phone banner." />
@@ -315,7 +315,7 @@ function BookingForm({ slot, def, b, today }) {
         ) : (
           <>
             <ImagePicker name="image" max={MAX_IMAGE_BYTES} required={!b?.image?.id} current={imageUrl(b?.image)}
-              want={[640, 360]} label="Card picture, 640 × 360" hint="A photo or logo. Under 80 KB." />
+              want={[640, 360]} label="Card picture, 640 × 360" hint={`A photo or logo. Under ${MAX_IMAGE_BYTES / 1024} KB.`} />
             <div className="adm-form-row">
               <label>
                 <span>Headline</span>
