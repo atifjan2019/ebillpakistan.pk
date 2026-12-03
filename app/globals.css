@@ -425,10 +425,10 @@ body:has(.admin-page) > .cc { display: none; }
 
 /* 14-day column chart: 4px data-end radius, peak-only direct label, hover tooltip */
 .adm-days { display: flex; align-items: flex-end; gap: 8px; height: 152px; overflow-x: auto; padding-top: 20px; }
-.adm-day { flex: 1 0 26px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; }
+.adm-day { flex: 1 0 36px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; }
 .adm-day .bar { width: 68%; max-width: 26px; background: var(--brand); border-radius: 4px 4px 0 0; min-height: 3px; }
 .adm-day:hover .bar { background: var(--brand-700); }
-.adm-day .n { font-size: 11px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.adm-day .n { font-size: 10.5px; white-space: nowrap; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .adm-day .d { font-size: 10px; color: var(--muted); white-space: nowrap; border-top: 1px solid var(--line); padding-top: 5px; width: 100%; text-align: center; }
 
 /* tables */
@@ -470,7 +470,7 @@ body:has(.admin-page) > .cc { display: none; }
 .adm-err { color: #9b1c1c; font-size: 13.5px; }
 
 @media (max-width: 900px) {
-  .adm-layout { flex-direction: column; }
+  .adm-layout { flex-direction: column; align-items: stretch; }
   .adm-side { position: static; width: 100%; max-height: none; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 3px 4px; padding: 12px; }
   .adm-brand { width: 100%; padding-bottom: 8px; }
   .adm-nav-title { display: none; }
@@ -1458,4 +1458,14 @@ a.byline-name:hover { color: var(--brand); }
   .sp-card-actions > * { flex: 1; }
   .sp-actions .btn { flex: 1; }
 }
+
+/* admin: per-day % shown, how checks ended */
+.adm-days-pct { height: 172px; }
+.adm-day .p { font-size: 10px; font-weight: 700; color: var(--brand-700); min-height: 13px; }
+.adm-outcomes { min-width: 520px; }
+.adm-outcomes td:first-child { white-space: normal; }
+.adm-outcomes td span { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.adm-outcome-ok td { color: var(--brand-700); }
+.adm-outcome-ok td b { font-size: 15px; }
+.adm-outcome-total td { font-weight: 700; color: var(--ink); border-top: 1px solid var(--line); }
 

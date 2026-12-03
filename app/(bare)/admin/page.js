@@ -440,7 +440,7 @@ function Dashboard({ tab, stats, posts, page, msg, err, editing, drafts, agent, 
                 <Bars rows={sortedRows(stats.byCity)} total={stats.total} limit={20} />
               </div>
             )}
-            {tab === "days" && <DaysTab byDay={stats.byDay} />}
+            {tab === "days" && <DaysTab byDay={stats.byDay} outcomeByDay={stats.outcomeByDay} />}
             {tab === "recent" && (
               <div className="adm-panel">
                 <h2>Recent checks</h2>
@@ -458,21 +458,109 @@ function Dashboard({ tab, stats, posts, page, msg, err, editing, drafts, agent, 
   );
 }
 
+// How a check ended, in the order the admin lists them. "view" is success.
+const OUTCOMES = [
+  ["view", "Bill shown"],
+  ["notfound", "Reference not found (usually a typo or the wrong company)"],
+  ["upstream", "PITC did not answer"],
+  ["ratelimited", "Too many checks from one visitor"],
+  ["handoff", "AJK: sent to PITC's own page"],
+];
+
+// { view: 5, notfound: 2 } -> totals and the share of checks that showed a bill.
+function outcomeSummary(counts = {}) {
+  const total = Object.values(counts).reduce((a, n) => a + (Number(n) || 0), 0);
+  const shown = Number(counts.view) || 0;
+  // Checks with a reference PITC knows: what the site itself got right.
+  const valid = total - (Number(counts.notfound) || 0) - (Number(counts.handoff) || 0);
+  return {
+    counts, total, shown,
+    pct: total ? Math.round((shown / total) * 100) : null,
+    validPct: valid > 0 ? Math.round((shown / valid) * 100) : null,
+  };
+}
+
+// Sums the per-day outcome counts of the last `n` days (UTC, today included).
+function lastDays(outcomeByDay, n) {
+  const sum = {};
+  for (let i = 0; i < n; i++) {
+    const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
+    for (const [k, v] of Object.entries(outcomeByDay?.[d] || {})) sum[k] = (sum[k] || 0) + v;
+  }
+  return sum;
+}
+
+function countOutcomes(events) {
+  const c = {};
+  for (const ev of events || []) c[ev.outcome] = (c[ev.outcome] || 0) + 1;
+  return c;
+}
+
+const pctOf = (n, total) => (!total ? "—" : n && n / total < 0.005 ? "under 1%" : `${Math.round((n / total) * 100)}%`);
+
+function OutcomesPanel({ periods }) {
+  if (!periods.length) return null;
+  const shownKeys = OUTCOMES.filter(([k]) => periods.some((p) => p.s.counts[k]));
+  const valid = periods.filter((p) => p.s.validPct !== null);
+  return (
+    <div className="adm-panel">
+      <h2>How bill checks ended</h2>
+      <div className="adm-table-wrap">
+        <table className="adm-table adm-outcomes">
+          <thead>
+            <tr><th>Result</th>{periods.map((p) => <th key={p.label}>{p.label}</th>)}</tr>
+          </thead>
+          <tbody>
+            {shownKeys.map(([k, label]) => (
+              <tr key={k} className={k === "view" ? "adm-outcome-ok" : undefined}>
+                <td>{label}</td>
+                {periods.map((p) => (
+                  <td key={p.label}>{p.s.total ? <><b>{pctOf(p.s.counts[k] || 0, p.s.total)}</b> <span>{(p.s.counts[k] || 0).toLocaleString()}</span></> : "—"}</td>
+                ))}
+              </tr>
+            ))}
+            <tr className="adm-outcome-total">
+              <td>All checks</td>
+              {periods.map((p) => <td key={p.label}>{p.s.total ? p.s.total.toLocaleString() : "—"}</td>)}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="adm-static-note" style={{ marginTop: 10 }}>
+        {valid.length ? `When the reference was right, the bill was shown ${valid.map((p) => `${p.s.validPct}% (${p.label.toLowerCase()})`).join(", ")}. ` : ""}
+        Daily counts start from 3 Dec 2026; days are UTC, like the 14-day chart.
+      </p>
+    </div>
+  );
+}
+
 function OverviewTab({ stats }) {
-  const { total, uniqueVisitors, byDisco, byDay, byCity } = stats;
+  const { total, uniqueVisitors, byDisco, byDay, byCity, outcomeByDay, recent } = stats;
   const today = new Date().toISOString().slice(0, 10);
   const cityRows = sortedRows(byCity);
   const topCity = cityRows[0]?.label || "—";
 
+  const todayS = outcomeSummary(outcomeByDay?.[today]);
+  const weekS = outcomeSummary(lastDays(outcomeByDay, 7));
+  const recentS = outcomeSummary(countOutcomes(recent));
+  // Until today's counter has data, the tile uses the latest logged checks.
+  const tile = todayS.total || !recentS.total ? [todayS, "Bills shown today"] : [recentS, `Bills shown (last ${recentS.total} checks)`];
+
   return (
     <>
       <div className="adm-stats">
-        <Stat num={total} lbl="Total bill checks" />
-        <Stat num={uniqueVisitors} lbl="Unique visitors" />
-        <Stat num={byDay?.[today] || 0} lbl="Checks today" />
+        <Stat num={total.toLocaleString()} lbl="Total bill checks" />
+        <Stat num={uniqueVisitors.toLocaleString()} lbl="Unique visitors" />
+        <Stat num={(byDay?.[today] || 0).toLocaleString()} lbl="Checks today" />
+        <Stat num={tile[0].pct === null ? "—" : `${tile[0].pct}%`} lbl={tile[1]} />
         <Stat num={Object.keys(byCity || {}).length} lbl="Cities" />
         <Stat num={topCity} lbl="Top city" small />
       </div>
+      <OutcomesPanel periods={[
+        { label: "Today", s: todayS },
+        { label: "Last 7 days", s: weekS },
+        { label: `Last ${recentS.total} checks`, s: recentS },
+      ].filter((p) => p.s.total)} />
       <div className="adm-cols">
         <div className="adm-panel">
           <h2>Top companies <a className="adm-more" href="/admin?tab=companies">View all →</a></h2>
@@ -487,22 +575,30 @@ function OverviewTab({ stats }) {
   );
 }
 
-function DaysTab({ byDay }) {
+function DaysTab({ byDay, outcomeByDay }) {
   const days = Object.entries(byDay || {}).sort((a, b) => a[0].localeCompare(b[0])).slice(-14);
   const dayMax = Math.max(...days.map(([, n]) => n), 1);
+  const anyPct = days.some(([d]) => outcomeSummary(outcomeByDay?.[d]).total);
   return (
     <div className="adm-panel">
       <h2>Last 14 days</h2>
       {days.length ? (
-        <div className="adm-days">
-          {days.map(([d, n]) => (
-            <div className="adm-day" key={d} title={`${d}: ${n} checks`}>
-              {n === dayMax && <span className="n">{n}</span>}
-              <span className="bar" style={{ height: `${(n / dayMax) * 96}px` }} />
-              <span className="d">{d.slice(5)}</span>
-            </div>
-          ))}
-        </div>
+        <>
+          <div className={anyPct ? "adm-days adm-days-pct" : "adm-days"}>
+            {days.map(([d, n]) => {
+              const s = outcomeSummary(outcomeByDay?.[d]);
+              return (
+                <div className="adm-day" key={d} title={`${d}: ${n.toLocaleString()} checks${s.total ? `, bill shown ${s.pct}%` : ""}`}>
+                  <span className="n">{n.toLocaleString()}</span>
+                  <span className="bar" style={{ height: `${(n / dayMax) * 96}px` }} />
+                  <span className="d">{d.slice(5)}</span>
+                  {anyPct && <span className="p">{s.total ? `${s.pct}%` : ""}</span>}
+                </div>
+              );
+            })}
+          </div>
+          {anyPct && <p className="adm-static-note" style={{ marginTop: 10 }}>The % under each day is the share of checks that showed a bill (counted from 3 Dec 2026).</p>}
+        </>
       ) : <p className="adm-empty">No data yet.</p>}
     </div>
   );
